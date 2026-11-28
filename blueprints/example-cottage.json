@@ -1,0 +1,17 @@
+{
+  "name": "example-cottage",
+  "parts": [
+    {"type": "box", "from": [1, 0, 1], "to": [7, 0, 9], "block": "cobblestone"},
+    {"type": "walls", "from": [1, 1, 1], "to": [7, 4, 9], "block": "oak_planks"},
+    {"type": "frame", "from": [1, 1, 1], "to": [7, 4, 9], "block": "spruce_log"},
+    {"type": "box", "from": [3, 2, 1], "to": [5, 3, 1], "block": "glass_pane"},
+    {"type": "box", "from": [1, 2, 4], "to": [1, 3, 6], "block": "glass_pane"},
+    {"type": "box", "from": [7, 2, 4], "to": [7, 3, 6], "block": "glass_pane"},
+    {"type": "clear", "from": [4, 1, 9], "to": [4, 2, 9]},
+    {"type": "door", "pos": [4, 1, 9], "block": "spruce_door", "facing": "north"},
+    {"type": "gable_roof", "from": [0, 5, 0], "to": [8, 5, 10], "axis": "z",
+     "block": "spruce_stairs", "gable": "oak_planks", "gable_inset": 1},
+    {"type": "box", "from": [6, 5, 3], "to": [6, 9, 3], "block": "bricks"},
+    {"type": "blocks", "block": "lantern", "at": [[3, 3, 10], [5, 3, 10]]}
+  ]
+}

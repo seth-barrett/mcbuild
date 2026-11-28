@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+
+[tool.coverage.run]
+source = ["mcbuild"]
+omit = ["mcbuild/__main__.py"]

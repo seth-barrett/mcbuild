@@ -1,0 +1,34 @@
+{
+  "name": "example-pagoda",
+  "parts": [
+    {"type": "box", "from": [0, 0, 0], "to": [16, 0, 16], "block": "stone_bricks"},
+    {"type": "walls", "from": [0, 0, 0], "to": [16, 0, 16], "block": "spruce_log", "axis": "along",
+     "corners": "spruce_log[axis=y]"},
+    {"type": "box", "from": [5, 0, 5], "to": [11, 0, 11], "block": "oak_planks"},
+
+    {"type": "walls", "from": [4, 1, 4], "to": [12, 5, 12], "block": "stripped_birch_log[axis=y]",
+     "stripes": ["stripped_birch_log[axis=y]", "stripped_oak_log[axis=y]"]},
+    {"type": "group", "center": [8, 8], "symmetry": "rotate4", "parts": [
+      {"type": "box", "from": [4, 1, 12], "to": [4, 5, 12], "block": "stripped_spruce_log[axis=y]"},
+      {"type": "box", "from": [8, 1, 12], "to": [8, 5, 12], "block": "stripped_spruce_log[axis=y]"},
+      {"type": "clear", "from": [6, 2, 12], "to": [6, 3, 12]},
+      {"type": "clear", "from": [10, 2, 12], "to": [10, 3, 12]}
+    ]},
+    {"type": "clear", "from": [7, 1, 12], "to": [9, 3, 12]},
+    {"type": "walls", "from": [4, 7, 4], "to": [12, 10, 12], "block": "stripped_dark_oak_log", "axis": "along"},
+
+    {"type": "rafters", "from": [4, 6, 4], "to": [12, 6, 12], "reach": 3, "phase": 1, "posts": [0, 4, 8],
+     "block": "spruce_planks", "dentil": "spruce_slab[type=top]", "beam": "stripped_spruce_log",
+     "boards": "oak_slab[type=top]", "pack": "spruce_planks"},
+    {"type": "tile_roof", "from": [0, 9, 0], "to": [16, 9, 16], "rows": 3, "ridge": "stripped_dark_oak_log",
+     "block": "dark_oak_slab", "backing": "dark_oak_planks", "lip": "dark_oak_trapdoor",
+     "lip_under": "oak_slab[type=double]", "lip_alt": "spruce_trapdoor", "lip_alt_under": "spruce_slab[type=top]",
+     "tip": "oak_slab"},
+    {"type": "hip_roof", "from": [4, 11, 4], "to": [12, 11, 12], "block": "dark_oak_stairs", "top": "dark_oak_planks",
+     "ridge": "oak_planks", "ridge_cap": "oak_slab[type=bottom]"},
+    {"type": "box", "from": [8, 16, 8], "to": [8, 18, 8], "block": "lightning_rod"},
+
+    {"type": "furnish", "from": [5, 1, 5], "to": [11, 5, 11], "theme": "tea_room", "wood": "spruce",
+     "keep_clear": [[[7, 1, 10], [9, 3, 11]]]}
+  ]
+}

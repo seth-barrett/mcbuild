@@ -1,0 +1,23 @@
+# secrets
+.env
+
+# local environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# game assets copied from your own Minecraft install (Mojang's, not redistributable)
+.cache/
+
+# per-machine output: renders, video frames, build logs with world coordinates
+previews/
+builds/
+references/
+
+# videos
+*.mp4
+*.mkv
+*.webm
+*.h264
