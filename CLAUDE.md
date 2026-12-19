@@ -8,7 +8,50 @@ drive the `mcbuild` tool in this folder. Run it with the project venv:
 .\.venv\Scripts\python.exe -m mcbuild <command>
 ```
 
+On Linux or macOS, the venv's python is `./.venv/bin/python` (`./.venv/bin/python -m mcbuild <command>`).
+Commands written in this file as `.\.venv\Scripts\python.exe` mean that on those systems. Build logs
+keep the blueprint path from the machine that placed them. When the project has moved, verify and
+undo use the file of the same name in `blueprints/`, so run mcbuild from the project folder.
+`--instance` finds CurseForge and Prism Launcher instances.
+
 ## Workflow
+
+**First, look for the creator's own build file.** Many tutorial builders publish a
+schematic or world download (Planet Minecraft, Patreon, the video description).
+If the user saves one here, `mcbuild import <file> [--name NAME]` turns a vanilla
+structure (`.nbt`), Sponge/WorldEdit schematic (`.schem`) or Litematica file
+(`.litematic`) into `blueprints/<name>.json`: an exact 1:1 copy, inside and out,
+so skip straight to check and place. Chest contents, sign text and banners are
+counted but not copied. Do not download files yourself; ask first for each one.
+
+**A 3D model of the build** (glTF/GLB, OBJ, FBX, PLY, STL, USD or .blend: a photogrammetry or
+Gaussian-splat scan of a video's orbit, an AI image-to-3D result, a model the creator shared)
+goes through `mcbuild voxelize <model> --height N` (or `--width`/`--depth` in blocks, counted in a
+picture, or `--block-size` in model units). Anything but OBJ is opened with Blender in the
+background (newest install found, or `--blender PATH`; the conversion is cached in
+`.cache/meshes/`). It stands the model up (`--up`, default +y, +z for STL/PLY), turns it square
+to the grid by its flat faces, fine-tunes the block size until the faces sit on block edges, fills
+it at half-block resolution (rays along x, y and z vote; a hole or one-sided face costs one vote;
+an open bottom is closed by the ground), makes full blocks, slabs and stairs (`--shapes`), keeps a
+1-block shell plus the bottom layer (`--solid` keeps everything), drops floating bits
+(`--min-island`), and matches every block's faces to the game's textures (pass the materials list
+with `--only-file`; `--max-blocks` (10) limits the palette; `--block ID` uses one block). Read the
+report: the tilt and turn it applied, the share of flat faces on block edges (under half: the
+size is off; recount and rerun), and the palette. Then treat the blueprint like any other: `check`,
+`render ... --compare` against the pictures, and add by hand what is thinner than half a block
+(fences, lanterns, trapdoors, panes, chains) and the rooms (doors, floors, `furnish`). The pagoda
+round trip (its blueprint written as a mesh, tilted, turned and scaled in Blender, then voxelized:
+99.6% of blocks back, 86% the right block with the materials list) only shows that voxelize copies a
+mesh faithfully. That blueprint was itself wrong against its video, so the score says nothing about
+matching a video; accuracy is measured against video frames, stage by stage (`diff --points`).
+Voxelize only helps when the source shows the finished build from many angles or a real model
+exists. Tutorials showing it from one side are built step by step instead.
+`mcbuild export <blueprint> [--out FILE]` writes a blueprint as a Sponge v2 schematic (`.schem`,
+default `exports/<name>.schem`) with the states `place` would send (stair corners, fence joins). Its
+corner is the blueprint origin, so Baritone `#build <name> X Y Z` at a `place` origin lands in the
+same cells. It runs `check` first and refuses on errors.
+`mcbuild mesh <blueprint>` writes a blueprint as a textured OBJ (one block = one unit)
+to open in Blender beside the model it copies.
 
 0. **From a video:** the user saves the video file on this computer (do not
    download videos yourself; if they ask you to, ask first for each file).
@@ -140,9 +183,77 @@ drive the `mcbuild` tool in this folder. Run it with the project venv:
      `mcbuild camera --back` returns them. Ask for (or take) a screenshot at
      each view, compare with the render, patch the blueprint and re-place
      (same origin, from the build log in `builds/`).
+   - **Block by block:** `mcbuild diff blueprints/<name>.json <frame> [--yaw
+     --pitch] [--cut Y | --above Y] --only-file references/<build>/materials.txt`
+     fits the camera, lines every blueprint block up with the frame (by outline,
+     then by what the blocks look like) and lists blocks the frame shows as
+     another block (red) or not at all (blue), with a marked picture. It works
+     best on frames that show the whole build, or one construction stage with
+     `--cut`, against a plain background; when many blocks disagree it says the
+     views do not line up instead. It prints the `mcbuild camera` command for the
+     same view in game: with the user's OK, teleport them there, take an
+     in-game screenshot (F1 hides the HUD; same shader pack as the video if
+     possible) and rerun with `--shot <screenshot>`. Blocks where the game and
+     the video frame look different are listed (orange).
+     Screenshot notes, learned the hard way:
+     - F2 can be swallowed by overlays (NVIDIA, Razer, Discord). If no file
+       appears in the instance's `screenshots/` folder, have the user press
+       F3+P (no pause when the window loses focus) and F1, then capture the
+       window with computer use and crop off the title bar and taskbar.
+     - `--fov` is the player's FOV setting (`options.txt`: `fov:v` means
+       70 + 40v; 110 is Quake Pro), times 1.1 while flying, and spectator
+       always flies. A wrong FOV shows as the outline being too big or small.
+     - If the player moved off the camera spot, read `data get entity <name>
+       Pos` and `Rotation` and pass `--shot-pose X Y Z YAW PITCH --fov F`;
+       the map is then drawn from their eye and nudged into place.
+     - Put a survival player in spectator for mid-air views (with their OK),
+       and set them back to survival after `camera --back`.
+     Without marks, the video frame side depends on `compare`'s outline fit,
+     which fails on low, cropped or cluttered shots (trees in front, the build
+     cut off): check the marked picture before trusting any finding.
+   - **Marked points fix the camera** on such frames: write
+     `references/<build>/points-<time>.json` as `{"points": [{"at": [x, y, z],
+     "pixel": [u, v]}, ...]}` (blueprint point; block x,y,z fills x..x+1; pixel
+     in the full-size frame, read off gridded zoom crops) and pass `diff ...
+     --points FILE`. It solves eye, yaw, pitch, roll and focal length from 5+
+     marks, prints how far each mark misses, the `mcbuild camera --at X Y Z YAW
+     PITCH` spot and the FOV setting for the same shot in game, and adds an
+     outline panel (cyan: the blueprint from the solved camera). Learned on the
+     pagoda's 0:05 frame:
+     - Mark features whose blueprint position is certain (wall corners, posts,
+       floor edges), not ones you are still copying (roof tips): a mark the
+       blueprint has in the wrong place drags the camera.
+     - Spread marks in depth: corners of two faces, near and far. Marks in one
+       plane (one face, or two upright lines) fit several cameras; `diff` warns,
+       and a 3 px fit can still be a wrong camera. **Check the outline panel**:
+       it must hug the build's silhouette, notches included.
+     - A camera tilted up raises points at the picture's sides, so a near
+       corner can look level with far ones; misses of 15+ px on good marks mean
+       a mark is on the wrong block or the blueprint differs there.
+     - What worked: corner posts where they meet the beam, on three corners and
+       two storeys (pull full-height strips down each corner column to line the
+       storeys up). Then, with that camera, test where a doubtful feature (a roof
+       tip) really is with `resect.project`, by searching positions along its
+       likely line. That is how the pagoda's roofs were found 2 blocks too wide.
+     - On shader-lit frames the block-by-block colour calls are mostly lighting
+       (lit dark oak reads as birch); trust the outline and positions first.
 
 `mcbuild undo` fills the last build's bounding box with air. It does not
-restore terrain that was there before, so say so before using it.
+restore terrain that was there before, so say so before using it. When a build
+went into something (a house, a base), use `mcbuild undo --placed-only [--log
+builds/<file>]` instead: it sets only the cells the build placed back to air, and
+only where the world still holds that block, so nothing else in the box is touched.
+Neither brings back blocks the build replaced; only a world backup can.
+**Protected areas:** `protected-areas.json` lists places no build may touch
+(the user's house, a base, a farm; the format is at the top of `mcbuild/protect.py`). `place`
+(even `--dry-run`) refuses any build whose box reaches into one, and plain `undo`
+refuses to fill such a box. There is no override flag; change the file only when
+the user asks, and add any new area the user names. **`place` also checks the site
+is empty**: every cell it would set (the whole box with `--clear-first`) must be
+air, water or plants (`#minecraft:replaceable`), or it places nothing and says
+where the blocks are. `--allow-occupied` skips this; use it only when the user says
+those blocks may go. Even so, ask what is at a spot before offering it, since
+"next to me" can be inside the player's house.
 `mcbuild ping` checks RCON; `mcbuild whereami <player>` shows a position.
 
 ## Blueprint format
@@ -211,6 +322,10 @@ Fences, panes and walls connect on their own when placed.
   shapes are treated as full blocks by `check` and `compare`.
 - Keep one blueprint file per build and edit it in place when refining.
 - RCON settings live in `.env` (see `.env.example`); never print or commit the password.
+- A server can mix RCON replies between connections (when another RCON client polls it): now and then a
+  reply arrives with another client's output in front, or instead of ours. Block tests go through
+  `ask_tests` (placer.py), which reads the answer line and asks again when there is none; `place` may
+  still list a setblock as FAILED with a foreign reply, so run `mcbuild verify` before re-placing.
 - RCON commands go one at a time: vanilla RCON drops the connection if requests
   are pipelined, so keep `PIPELINE_WINDOW` at 1 in `mcbuild/rcon.py`.
 - Tests: `.\.venv\Scripts\python.exe -m pytest --cov`.

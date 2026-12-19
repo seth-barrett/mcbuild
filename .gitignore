@@ -21,3 +21,7 @@ references/
 *.mkv
 *.webm
 *.h264
+
+# your own no-build areas (world coordinates) and exported schematics
+protected-areas.json
+exports/

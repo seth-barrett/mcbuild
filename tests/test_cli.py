@@ -127,6 +127,33 @@ def test_undo_clears_the_last_build_and_marks_it(blueprint, workdir, server):
     assert main(["undo"]) == 1
 
 
+def test_undo_placed_only_removes_just_the_build_where_it_still_stands(blueprint, workdir, monkeypatch, capsys):
+    assert main(["place", str(blueprint), "--dry-run", "--origin", "0", "64", "0"]) == 0
+    gone = {"1 64 0", "1 65 0"}  # the door: the world no longer holds it there
+
+    def answer(command):
+        if " if block " in command and " run setblock " in command:
+            spot = command.split(" if block ", 1)[1].split(" minecraft:", 1)[0]
+            return "" if spot in gone else f"Changed the block at {spot.replace(' ', ', ')}"
+        return respond(command)
+
+    with FakeRconServer("secret", answer) as fake:
+        monkeypatch.setenv("MC_RCON_HOST", "127.0.0.1")
+        monkeypatch.setenv("MC_RCON_PORT", str(fake.port))
+        monkeypatch.setenv("MC_RCON_PASSWORD", "secret")
+        assert main(["place", str(blueprint), "--origin", "0", "64", "0", "--no-verify"]) == 0
+        capsys.readouterr()
+        assert main(["undo", "--placed-only"]) == 0
+        removals = [c for c in fake.received if " if block " in c and " run setblock " in c]
+    out = capsys.readouterr().out
+    assert len(removals) == 4 * 4 * 3 - 2 * 2 * 3 - 2 + 2  # the walls, the doorway's door halves
+    assert not any(" fill " in c for c in removals)
+    assert removals[0].startswith("execute in minecraft:overworld if block 1 65 0 minecraft:oak_door run")
+    assert "removed 34; left 2 cells" in out
+    log = json.loads(next((workdir / "builds").glob("*.json")).read_text(encoding="utf-8"))
+    assert log["undone"] is True
+
+
 def test_ping_and_whereami_report_server_state(workdir, server, capsys):
     assert main(["ping"]) == 0
     assert main(["whereami", "Steve"]) == 0

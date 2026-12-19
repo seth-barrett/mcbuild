@@ -50,7 +50,9 @@ class RunResult:
 
 
 def is_failure(response: str) -> bool:
-    return not response.strip().startswith(SUCCESS_PREFIXES)
+    """Whether no line of the reply reports success. Another RCON client's output can arrive in front of
+    ours (the server mixes replies between connections), so every line is looked at."""
+    return not any(line.strip().startswith(SUCCESS_PREFIXES) for line in response.splitlines())
 
 
 BATCH = 64
@@ -62,6 +64,44 @@ def ask_all(runner: CommandRunner, commands: Sequence[str]) -> list[str]:
     if send_many is not None:
         return list(send_many(list(commands)))
     return [runner.command(command) for command in commands]
+
+
+TEST_REPLIES = ("Test passed", "Test failed")
+TEST_ROUNDS = 5
+
+
+def _test_line(reply: str) -> str | None:
+    """The line of a block-test reply that answers it, or None when the reply holds no answer."""
+    found = None
+    for line in reply.splitlines():
+        text = line.strip()
+        if text.startswith(TEST_REPLIES) or "not loaded" in text:
+            found = text
+    return found
+
+
+def ask_tests(runner: CommandRunner, commands: Sequence[str]) -> list[str]:
+    """Replies to ``execute if block`` tests, each cut down to its own answer line.
+
+    When another RCON client is talking to the server at the same time (the bot watcher polls every
+    two seconds), the server now and then puts that client's output in front of our reply, or hands
+    our reply to the other client. Tests only read the world, so a reply without an answer is asked
+    again; a reply that still has none after a few rounds is returned as it came.
+    """
+    commands = list(commands)
+    replies = list(ask_all(runner, commands))
+    if len(replies) != len(commands):
+        return replies
+    for _ in range(TEST_ROUNDS):
+        missing = [i for i, reply in enumerate(replies) if _test_line(reply) is None]
+        if not missing:
+            break
+        again = ask_all(runner, [commands[i] for i in missing])
+        if len(again) != len(missing):
+            break
+        for i, reply in zip(missing, again):
+            replies[i] = reply
+    return [_test_line(reply) or reply for reply in replies]
 
 
 def run_commands(runner: CommandRunner, commands: Sequence[str],

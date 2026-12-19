@@ -394,7 +394,21 @@ def match_picture(picture: Image.Image, mask: Image.Image, library: Sequence[Swa
                 samples.append(pixels)
     if not cells:
         raise ValueError("no patch of the picture is mostly build; try a smaller --patch")
-    gains: Gains = grey_cast([look_of(pixels) for pixels in samples])
+    found, gains = match_samples(samples, library)
+    matches = [Match(cell, *result) for cell, result in zip(cells, found)]
+    return matches, gains
+
+
+def match_samples(samples: Sequence[Sequence[tuple[float, float, float]]], library: Sequence[Swatch],
+                  gains: Gains | None = None) -> tuple[list[tuple[Swatch, float, float, str]], Gains]:
+    """Match groups of linear-light colour samples (a patch's pixels, or the colours read off one
+    block of a 3D model) to swatches, after taking out their shared colour cast. ``gains`` gives the
+    cast instead of estimating it (to match again against a smaller library)."""
+    if not library:
+        raise ValueError("no block textures to compare with; run 'mcbuild textures' first")
+    if gains is not None:
+        return _match_all([look_of(_corrected(pixels, gains)) for pixels in samples], library), gains
+    gains = grey_cast([look_of(pixels) for pixels in samples])
     for round_number in range(WHITE_BALANCE_ROUNDS + 1):
         looks = [look_of(_corrected(pixels, gains)) for pixels in samples]
         found = _match_all(looks, library)
@@ -402,8 +416,7 @@ def match_picture(picture: Image.Image, mask: Image.Image, library: Sequence[Swa
             cast = colour_cast(looks, found)
             gains = tuple(gains[i] * cast[i] for i in range(3))  # type: ignore[assignment]
             gains = tuple(min(MAX_GAIN, max(1 / MAX_GAIN, g)) for g in gains)  # type: ignore[assignment]
-    matches = [Match(cell, *result) for cell, result in zip(cells, found)]
-    return matches, gains
+    return found, gains
 
 
 def _match_all(looks: Sequence[Look], library: Sequence[Swatch]) -> list[tuple[Swatch, float, float, str]]:

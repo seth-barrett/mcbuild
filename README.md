@@ -1,6 +1,6 @@
 # mcbuild
 
-Recreate Minecraft builds from a screenshot or a build-tutorial video, block for block, on your own server.
+Recreate Minecraft builds from a screenshot, a build-tutorial video, a schematic or a 3D model, block for block, on your own server.
 
 `mcbuild` is a command-line toolkit made to be driven by an AI coding agent (it ships with a
 `CLAUDE.md` for [Claude Code](https://claude.com/claude-code)), but every command works by hand too.
@@ -16,10 +16,12 @@ places it over RCON, then reads every block back to prove it landed.
 |---|---|
 | Read a video | `frames` picks the clearest, most different views and makes a contact sheet; `frames --at 4:46 7:10` saves exact moments; `captions` pulls a tutorial's on-screen captions into sheets and a step index |
 | Read a picture | `zoom` (enlarged tiles), `palette` (which blocks the build is made of, optionally limited to a materials list with `--only`) |
+| Start from a file | `import` turns a structure (`.nbt`), Sponge/WorldEdit schematic (`.schem`) or Litematica file (`.litematic`) into a blueprint, an exact copy; `voxelize` turns a 3D model (glTF/GLB, OBJ, FBX, PLY, STL, USD, .blend) into one, with slabs, stairs and matched blocks (anything but OBJ needs [Blender](https://www.blender.org/)) |
 | Design | JSON blueprints with boxes, walls, roofs (gable, hip, swept, ribbed tile roofs, rafter eaves), groups with symmetry and repeats, furniture themes |
-| Measure | `render` (textured, any angle, including from below), `compare` (fits the camera to a reference picture and reports where the outlines differ) |
+| Measure | `render` (textured, any angle, including from below), `compare` (fits the camera to a reference picture and reports where the outlines differ), `diff` (checks a blueprint against a picture block by block; marked points fix the camera on hard frames) |
 | Check | `check` finds half-block gaps, see-through roof slits, blocks the game would drop, floating blocks and empty or sealed rooms; `place` refuses to run while errors remain |
-| Build | `place` (over RCON, one command at a time), `verify` (reads every block back), `views` and `camera` (viewpoints for in-game screenshots), `undo` |
+| Build | `place` (over RCON, one command at a time), `verify` (reads every block back), `views` and `camera` (viewpoints for in-game screenshots), `undo` (`--placed-only` removes only the blocks the build placed) |
+| Share | `export` writes a blueprint as a Sponge schematic (`.schem`) for WorldEdit or Baritone; `mesh` writes it as a textured OBJ |
 
 ## Requirements
 
@@ -92,6 +94,9 @@ python -m pytest --cov
 ## Safety
 
 - Your RCON password stays in `.env`, which is git-ignored. Never commit it.
+- `place` refuses to build where blocks already stand (anything but air, water and plants) unless you pass
+  `--allow-occupied`, and never builds into an area listed in `protected-areas.json` (your house, a base;
+  the format is at the top of `mcbuild/protect.py`). That file is git-ignored.
 - `place` and `undo` change your world. `undo` fills the build's box with air and does not restore the
   terrain that was there before. Try `--dry-run` first.
 

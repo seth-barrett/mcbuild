@@ -12,7 +12,7 @@ from typing import Mapping, Sequence
 
 from mcbuild.blocks import is_air
 from mcbuild.commands import validate_dimension
-from mcbuild.placer import CommandRunner, ask_all
+from mcbuild.placer import CommandRunner, ask_all, ask_tests
 from mcbuild.shapes import FULL, block_boxes, is_cross_plant
 
 Pos = tuple[int, int, int]
@@ -72,7 +72,7 @@ def verify(runner: CommandRunner, grid: Grid, origin: Pos, dimension: str,
         return f"execute in {dim} if block {x} {y} {z} {block}"
 
     def ask(commands: list[str]) -> list[str]:
-        replies = ask_all(runner, commands)
+        replies = ask_tests(runner, commands)
         if len(replies) != len(commands):
             raise ValueError(f"the server answered {len(replies)} of {len(commands)} block tests")
         return replies

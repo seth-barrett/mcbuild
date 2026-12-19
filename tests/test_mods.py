@@ -114,7 +114,7 @@ def test_textures_command_copies_mod_art_and_explains_mistakes(tmp_path, monkeyp
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     assert main(["textures", "--instance", "mons", "--skip-vanilla"]) == 0
     assert main(["textures", "--instance", "all the", "--skip-vanilla"]) == 1
-    assert "matches 2 CurseForge instances" in capsys.readouterr().err
+    assert "matches 2 launcher instances" in capsys.readouterr().err
 
 
 def test_broken_or_animated_mod_textures_do_not_stop_anything(tmp_path):

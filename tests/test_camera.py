@@ -116,5 +116,8 @@ def test_camera_command_dry_run_uses_the_latest_build(tmp_path, monkeypatch, cap
     assert main(["camera", "--player", "Steve", "--yaw", "0", "--pitch", "30", "--distance", "20",
                  "--dry-run"]) == 0
     assert capsys.readouterr().out.startswith("execute in minecraft:overworld run tp Steve 5.0 ")
+    assert main(["camera", "--player", "Steve", "--at", "1.5", "70", "-3.25", "160", "-12", "--dry-run"]) == 0
+    assert capsys.readouterr().out.strip() == "execute in minecraft:overworld run tp Steve 1.5 70.0 -3.25 160.0 -12.0"
+    assert main(["camera", "--player", "Steve", "--at", "1", "2", "3", "0", "95", "--dry-run"]) == 1
     assert main(["camera", "--back"]) == 1
     assert main(["camera", "--dry-run"]) == 1

@@ -97,3 +97,66 @@ def test_player_names_are_validated_before_use(name):
     with pytest.raises(PlacementError, match="invalid player name"):
         player_location(runner, name)
     assert runner.sent == []
+
+
+class _MixedReplies:
+    """A runner whose replies are sometimes mixed with another RCON client's output."""
+
+    def __init__(self, answers, mixed):
+        self.answers = answers          # command -> its true reply
+        self.mixed = dict(mixed)        # command -> replies to give first, in order
+        self.sent = []
+
+    def command(self, text):
+        self.sent.append(text)
+        queue = self.mixed.get(text)
+        if queue:
+            return queue.pop(0)
+        return self.answers[text]
+
+
+def test_ask_tests_reads_past_another_clients_output_and_asks_again():
+    from mcbuild.placer import ask_tests
+
+    answers = {"a": "Test passed\n", "b": "Test failed\n", "c": "Test passed\n", "d": "That position is not loaded\n"}
+    runner = _MixedReplies(answers, {
+        "a": ['[0] bot has the following entity data: 20.0f\nTest passed\n'],   # other output in front
+        "b": ['[0] bot has the following entity data: "minecraft:overworld"\n', "The time is 9432\n"],  # ours lost twice
+    })
+    assert ask_tests(runner, ["a", "b", "c", "d"]) == ["Test passed", "Test failed", "Test passed",
+                                                        "That position is not loaded"]
+    assert runner.sent.count("b") == 3 and runner.sent.count("c") == 1
+
+
+def test_ask_tests_returns_an_unreadable_reply_as_it_came():
+    from mcbuild.placer import ask_tests
+
+    runner = _MixedReplies({"a": "Unknown or incomplete command\n"}, {})
+    assert ask_tests(runner, ["a"]) == ["Unknown or incomplete command\n"]
+
+
+def test_is_failure_looks_at_every_line():
+    from mcbuild.placer import is_failure
+
+    assert not is_failure('[0] bot has the following entity data: 20\nChanged the block at 1, 2, 3\n')
+    assert not is_failure("Changed the block at 1, 2, 3")
+    assert is_failure('[0] bot has the following entity data: 20\n')
+    assert is_failure("That position is not loaded")
+
+
+def test_removal_commands_also_test_the_block_as_written_when_the_game_would_change_it():
+    from mcbuild.cli import removal_commands
+
+    grid = {(0, 0, 0): "minecraft:grass_block", (0, 1, 0): "minecraft:stone"}
+    commands = removal_commands(grid, (10, 64, 10), "minecraft:overworld")
+    at_grass = [c for c in commands if "if block 10 64 10 " in c]
+    assert any(" minecraft:dirt run " in c for c in at_grass)         # buried grass turns to dirt
+    assert any(" minecraft:grass_block run " in c for c in at_grass)  # but may not have yet
+    assert sum("if block 10 65 10 " in c for c in commands) == 1
+
+
+def test_has_line_reads_past_another_clients_output():
+    from mcbuild.cli import _has_line
+
+    assert _has_line("[0] bot has the following entity data: 20\nChanged the block at 1, 2, 3\n", ("Changed the block",))
+    assert not _has_line("[0] bot has the following entity data: 20\n", ("Changed the block", "Test failed"))

@@ -4,4 +4,4 @@ pythonpath = [".", "tests"]
 
 [tool.coverage.run]
 source = ["mcbuild"]
-omit = ["mcbuild/__main__.py"]
+omit = ["mcbuild/__main__.py", "mcbuild/blender_export.py"]  # blender_export runs inside Blender
